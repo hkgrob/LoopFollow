@@ -59,11 +59,9 @@ extension MainViewController {
         recomputeTopBG()
         // Profile processing defers building the scheduled-basal segments until
         // the first BG render has happened (Profile.swift checks firstGraphLoad).
-        // Clear the flag here, and build the line from a profile that loaded first,
-        // or it stays empty until the next profile reload.
-        if firstGraphLoad, !bgData.isEmpty {
+        // Clear the flag here or the scheduled basal line never gets data.
+        if !bgData.isEmpty {
             firstGraphLoad = false
-            updateBasalScheduleData()
         }
         chartModel.rebuild()
     }

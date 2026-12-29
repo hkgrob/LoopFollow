@@ -9,8 +9,6 @@ struct OverridePresetsView: View {
     @ObservedObject var overrideNote = Observable.shared.override
     @ObservedObject var overrideEndAt = Observable.shared.overrideEndAt
 
-    @State private var showCancelConfirmation = false
-
     var body: some View {
         NavigationView {
             VStack {
@@ -44,7 +42,8 @@ struct OverridePresetsView: View {
                             .padding(.vertical, 4)
 
                             Button(action: {
-                                showCancelConfirmation = true
+                                viewModel.alertType = .confirmCancellation
+                                viewModel.showAlert = true
                             }) {
                                 HStack {
                                     Image(systemName: "xmark.circle")
@@ -112,6 +111,17 @@ struct OverridePresetsView: View {
             }
             .alert(isPresented: $viewModel.showAlert) {
                 switch viewModel.alertType {
+                case .confirmCancellation:
+                    return Alert(
+                        title: Text("Cancel Override"),
+                        message: Text("Are you sure you want to cancel the active override?"),
+                        primaryButton: .default(Text("Confirm"), action: {
+                            Task {
+                                await viewModel.cancelOverride()
+                            }
+                        }),
+                        secondaryButton: .cancel()
+                    )
                 case .statusSuccess:
                     return Alert(
                         title: Text("Success"),
@@ -129,19 +139,6 @@ struct OverridePresetsView: View {
                 case .none:
                     return Alert(title: Text("Unknown Alert"))
                 }
-            }
-            // A separate alert so Confirm can be the default action, which is
-            // what gives it the blue fill next to a grey Cancel.
-            .alert("Cancel Override", isPresented: $showCancelConfirmation) {
-                Button("Confirm") {
-                    Task {
-                        await viewModel.cancelOverride()
-                    }
-                }
-                .keyboardShortcut(.defaultAction)
-                Button("Cancel", role: .cancel) {}
-            } message: {
-                Text("Are you sure you want to cancel the active override?")
             }
         }
     }
@@ -369,6 +366,7 @@ class OverridePresetsViewModel: ObservableObject {
     @Published var showOverrideModal = false
 
     enum AlertType {
+        case confirmCancellation
         case statusSuccess
         case statusFailure
     }
